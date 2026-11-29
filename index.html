@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087f5b">
+<title>Bijli Saathi – Voice Electricity Bill Assistant</title>
+<style>
+:root{--green:#087f5b;--dark:#12352b;--bg:#f3faf6;--line:#d9e9df}
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif;background:var(--bg);color:#18352c}
+header{background:linear-gradient(120deg,#087f5b,#12a477);color:white;padding:24px 18px 28px;border-radius:0 0 24px 24px}
+header h1{margin:0;font-size:27px} header p{margin:6px 0 0;opacity:.94}
+main{max-width:680px;margin:18px auto;padding:0 14px 34px}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:17px;margin:14px 0;box-shadow:0 5px 18px #12352b0b}
+h2{font-size:18px;margin:0 0 12px}.muted{color:#5b7168;font-size:13px}
+label{display:block;font-weight:650;margin:10px 0 6px}
+input,select{width:100%;padding:13px;border:1px solid #b9d2c3;border-radius:11px;font-size:16px;background:white}
+button{border:0;border-radius:12px;padding:13px 15px;font-size:15px;font-weight:700;cursor:pointer}
+.primary{background:var(--green);color:white}.secondary{background:#e6f4ec;color:#075c43}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1;min-width:130px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:#f1f8f3;padding:13px;border-radius:13px}.metric small{display:block;color:#60776b}.metric strong{font-size:20px}
+#result{display:none}.notice{background:#fff8df;border:1px solid #f0df9d;padding:12px;border-radius:12px;font-size:13px}
+#reply{padding:12px;background:#eef8f1;border-radius:12px;min-height:48px;line-height:1.5}
+footer{text-align:center;color:#71847b;font-size:12px;padding:15px}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}header h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ Bijli Saathi</h1>
+  <p>बिजली बिल समझना अब आसान — अपनी भाषा में पूछें</p>
+</header>
+<main>
+  <section class="card">
+    <h2>नमस्ते! मैं आपकी कैसे मदद करूँ?</h2>
+    <p class="muted">Consumer Number डालें या माइक्रोफोन से अपना सवाल बोलें। यह एक डेमो ऐप है।</p>
+    <label for="consumer">Consumer Number</label>
+    <input id="consumer" inputmode="numeric" maxlength="20" placeholder="उदाहरण: 1234567890">
+    <div class="actions">
+      <button class="primary" id="check">बिल की जानकारी देखें</button>
+      <button class="secondary" id="mic">🎙️ बोलकर पूछें</button>
+    </div>
+    <p class="muted" id="voiceStatus" aria-live="polite">उदाहरण के लिए 1234567890 इस्तेमाल करें।</p>
+  </section>
+
+  <section class="card">
+    <h2>आप यह भी पूछ सकते हैं</h2>
+    <div class="actions">
+      <button class="secondary question" data-q="मेरा बिजली बिल कितना है?">बिल कितना है?</button>
+      <button class="secondary question" data-q="बिल जमा करने की आखिरी तारीख क्या है?">आखिरी तारीख</button>
+      <button class="secondary question" data-q="मेरी बिजली की खपत कितनी है?">बिजली खपत</button>
+    </div>
+  </section>
+
+  <section class="card" id="result">
+    <h2>आपके बिजली बिल का डेमो</h2>
+    <div class="grid">
+      <div class="metric"><small>कुल बिल</small><strong>₹850</strong></div>
+      <div class="metric"><small>अंतिम तारीख</small><strong>10 Dec 2026</strong></div>
+      <div class="metric"><small>बिजली खपत</small><strong>120 यूनिट</strong></div>
+      <div class="metric"><small>स्थिति</small><strong>बकाया</strong></div>
+    </div>
+    <p class="muted">यह केवल नमूना डेटा है, किसी वास्तविक उपभोक्ता का बिल नहीं।</p>
+  </section>
+
+  <section class="card">
+    <h2>Bijli Saathi का जवाब</h2>
+    <div id="reply" aria-live="polite">आप बोलकर या ऊपर दिए गए बटन दबाकर सवाल पूछ सकते हैं।</div>
+    <div class="actions"><button class="secondary" id="speak">🔊 जवाब सुनें</button></div>
+  </section>
+  <div class="notice"><b>महत्वपूर्ण:</b> यह प्रोटोटाइप वास्तविक बिजली विभाग से कनेक्ट नहीं है। इसमें वास्तविक भुगतान, खाता लॉगिन या निजी बिल डेटा उपलब्ध नहीं है। किसी भी असली Consumer Number या भुगतान जानकारी को यहाँ न डालें।</div>
+</main>
+<footer>Bijli Saathi • Student Prototype • Demo only</footer>
+<script>
+const $ = id => document.getElementById(id);
+let lastReply = "आप बोलकर या ऊपर दिए गए बटन दबाकर सवाल पूछ सकते हैं।";
+function say(text){
+  lastReply=text; $("reply").textContent=text;
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text); u.lang="hi-IN";
+    window.speechSynthesis.speak(u);
+  }
+}
+function showBill(){
+  const n=$("consumer").value.trim();
+  if(!n){say("कृपया पहले डेमो Consumer Number दर्ज करें।");$("consumer").focus();return;}
+  $("result").style.display="block";
+  say("डेमो के अनुसार आपका बिजली बिल 850 रुपये है। अंतिम तारीख 10 दिसंबर 2026 है और बिजली की खपत 120 यूनिट है। याद रखें, यह केवल उदाहरण के लिए दिया गया डेमो डेटा है।");
+}
+$("check").addEventListener("click",showBill);
+$("speak").addEventListener("click",()=>say(lastReply));
+document.querySelectorAll(".question").forEach(b=>b.addEventListener("click",()=>{
+ const q=b.dataset.q;
+ if(q.includes("कितना है")) showBill();
+ else if(q.includes("आखिरी तारीख")) say("डेमो बिल की आखिरी तारीख 10 दिसंबर 2026 है।");
+ else say("डेमो में बिजली की खपत 120 यूनिट दिखाई गई है।");
+}));
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+$("mic").addEventListener("click",()=>{
+ if(!SpeechRecognition){say("आपके ब्राउज़र में आवाज पहचान उपलब्ध नहीं है। कृपया Consumer Number लिखें या सवाल वाले बटन दबाएँ।");return;}
+ const r=new SpeechRecognition();r.lang="hi-IN";r.interimResults=false;r.maxAlternatives=1;
+ $("voiceStatus").textContent="सुन रहा हूँ... अब बोलिए।";
+ r.onresult=e=>{
+  const t=e.results[0][0].transcript;$("voiceStatus").textContent="आपने कहा: "+t;
+  if(t.match(/बिल|राशि|कितना|खपत|यूनिट|तारीख/)){showBill();}
+  else say("मैंने सुना: "+t+". कृपया बिजली बिल, अंतिम तारीख या खपत के बारे में पूछें।");
+ };
+ r.onerror=()=>{$("voiceStatus").textContent="आवाज साफ नहीं आई। दोबारा कोशिश करें या सवाल टाइप करें।";};
+ r.onend=()=>{};
+ try{r.start();}catch(e){$("voiceStatus").textContent="माइक्रोफोन शुरू नहीं हो पाया। दोबारा कोशिश करें।";}
+});
+</script>
+</body>
+</html>
